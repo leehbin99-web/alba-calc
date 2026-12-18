@@ -70,6 +70,7 @@ button:hover{border-color:var(--slate)}
 .calhead button{font-size:24px;width:44px;padding:0}
 .shift{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--pale);padding:10px 12px}
 .shift input{width:auto}
+#cg{width:80px}#gbox[hidden]{display:none}
 .shift select{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px}
 .note{font-size:14px;border-left:4px solid var(--red);padding:4px 0 4px 10px;margin:10px 0 0}
 .grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -156,7 +157,7 @@ footer p{max-width:75ch;margin:0 0 8px}
   </div>
   <div class="row2">
     <div id="box-h"><label for="wage">시급 (원)</label><input id="wage" type="number" inputmode="numeric" min="0" step="10"></div>
-    <div id="box-d" hidden><label for="daily">일급 (원, 하루에 받는 돈)</label><input id="daily" type="number" inputmode="numeric" min="0" step="1000"></div>
+    <div id="box-d" hidden><label for="daily">일급 (원, 1공수 단가)</label><input id="daily" type="number" inputmode="numeric" min="0" step="1000"></div>
     <div><span class="lbl">사업장 규모</span><div class="seg">
       <label><input type="radio" name="size" id="size5" checked> 5인 이상</label>
       <label><input type="radio" name="size" id="size4"> 5인 미만</label>
@@ -170,8 +171,9 @@ footer p{max-width:75ch;margin:0 0 8px}
   <div class="calhead"><button type="button" id="prev" aria-label="이전 달">‹</button><h2 id="ym"></h2><button type="button" id="next" aria-label="다음 달">›</button></div>
   <div class="shift"><b>근무 시간</b>
     <input type="time" id="cs" aria-label="시작 시간" value="18:00"> ~ <input type="time" id="ce" aria-label="끝 시간" value="00:00">
-    <span>쉬는 시간</span><select id="cb" aria-label="쉬는 시간(분)"><option value="0" selected>0</option><option value="30">30</option><option value="60">60</option><option value="90">90</option><option value="120">120</option></select><span>분</span></div>
+    <span>쉬는 시간</span><select id="cb" aria-label="쉬는 시간(분)"><option value="0" selected>0</option><option value="30">30</option><option value="60">60</option><option value="90">90</option><option value="120">120</option></select><span>분</span><span id="gbox" hidden><span>공수</span> <input type="number" id="cg" aria-label="공수" value="1" min="0" step="0.5" inputmode="decimal"></span></div>
   <p class="hint">날짜를 누르면 위 근무 시간이 들어가고, 다시 누르면 빠져요. 요일 이름을 누르면 그 요일 전체가 한 번에 바뀌어요. 자정은 "오전 12:00"으로 넣으면 돼요.</p>
+  <p class="hint" id="ghint" hidden>공수는 하루 기본 근무를 1로 보고 직접 적어요. 반나절이면 0.5, 잔업까지 했으면 1.5처럼요. 그날 받는 돈은 단가 × 공수로 계산해요.</p>
   <p class="note">근무 시간을 바꾸면 <b>새로 누르는 날부터</b> 적용돼요. 이미 칠한 날을 바꾸려면 한 번 눌러 지운 다음 다시 눌러 주세요.</p>
   <div class="grid7" id="dow"></div>
   <div class="grid7" id="cal"></div>
@@ -302,7 +304,7 @@ $('paid').value=inp.paid||'';$('jinc').checked=!!inp.jinc;$('ninc').checked=!!in
 $('ded-'+(inp.ded||(inp.tax?'33':'0'))).checked=true;
 const ded=()=>$('ded-4').checked?'4':$('ded-33').checked?'33':'0';
 const save=()=>{try{localStorage.setItem('alba-cal',JSON.stringify(shifts));localStorage.setItem('alba-memo',JSON.stringify(memos));localStorage.setItem('alba-input',JSON.stringify({wage:$('wage').value,daily:$('daily').value,pt:$('pt-d').checked?'d':'h',size:$('size4').checked?'4':$('sizeu').checked?'u':'5',paid:$('paid').value,jinc:$('jinc').checked,ninc:$('ninc').checked,ded:ded()}))}catch(e){}};
-const cur=()=>({s:$('cs').value||'18:00',e:$('ce').value||'00:00',b:+$('cb').value});
+const cur=()=>{const o={s:$('cs').value||'18:00',e:$('ce').value||'00:00',b:+$('cb').value};if($('pt-d').checked){const g=parseFloat($('cg').value);o.g=isFinite(g)&&g>=0?g:1}return o};
 const days=()=>new Date(view.y,view.m+1,0).getDate();
 const wd=d=>(new Date(view.y,view.m,d).getDay()+6)%7;
 function fill(){for(let d=1;d<=days();d++){const k=key(view.y,view.m,d),p=PATTERN[wd(d)];delete shifts[k];if(p)shifts[k]={s:p[0],e:p[1],b:0}}}
@@ -312,25 +314,25 @@ $('dow').innerHTML=DAYS.map((d,i)=>`<button type="button" data-w="${i}" aria-lab
 function calc(){
  save();
  const daily=$('pt-d').checked,W=+$('wage').value||0,D=+$('daily').value||0;
- $('box-h').hidden=daily;$('box-d').hidden=!daily;$('inclbox').hidden=!daily;$('nincbox').hidden=daily;const ninc=!daily&&$('ninc').checked;const inc=daily&&$('jinc').checked;
+ $('box-h').hidden=daily;$('box-d').hidden=!daily;$('inclbox').hidden=!daily;$('gbox').hidden=!daily;$('ghint').hidden=!daily;$('nincbox').hidden=daily;const ninc=!daily&&$('ninc').checked;const inc=daily&&$('jinc').checked;
  const unk=$('sizeu').checked,big=!$('size4').checked,min=minFor(view.y),n=days(),off=wd(1);
  $('ym').textContent=`${view.y}년 ${view.m+1}월`;
  $('mlabel').textContent=`${view.m+1}월 예상 월급 (세전)`;
  const tk=key(now.getFullYear(),now.getMonth(),now.getDate());
- let xs=0,mlist=[],cells='<span></span>'.repeat(off),H=0,base=0,nightPay=0,overPay=0,cnt=0,low=0,night=0,over=0;const weeks={};
+ let xs=0,G=0,mlist=[],cells='<span></span>'.repeat(off),H=0,base=0,nightPay=0,overPay=0,cnt=0,low=0,night=0,over=0;const weeks={};
  for(let d=1;d<=n;d++){
   const k=key(view.y,view.m,d),sh=shifts[k];let txt='';
   if(sh){
    let s=toMin(sh.s),e=toMin(sh.e);const next=e<=s&&e>0;if(e<=s)e+=1440;
    const dur=Math.max(0,e-s-(sh.b||0)),h=dur/60,nt=Math.min(ov(s,e,0,360)+ov(s,e,1320,1800)+ov(s,e,2760,2880),dur)/60;
-   const r=daily?(h?D/h:0):W,wk=Math.floor((d-1+off)/7),w=weeks[wk]||(weeks[wk]={reg:0,H:0,pay:0,nr:0,or:0,low:0});
+   const gs=sh.g??1,dp=D*gs,r=daily?(h?dp/h:0):W,wk=Math.floor((d-1+off)/7),w=weeks[wk]||(weeks[wk]={reg:0,H:0,pay:0,nr:0,or:0,low:0});
    const o=Math.max(0,h-8);
-   H+=h;cnt++;night+=nt;over+=o;base+=daily?D:h*W;
+   H+=h;cnt++;G+=gs;night+=nt;over+=o;base+=daily?dp:h*W;
    w.nr+=nt*r;w.or+=o*r;
-   w.reg+=Math.min(h,8);w.H+=h;w.pay+=daily?D:h*W;
+   w.reg+=Math.min(h,8);w.H+=h;w.pay+=daily?dp:h*W;
    if(r&&r<min)w.low++;
    txt=next?`<span>${short(sh.s)}–</span><span>익일 ${short(sh.e)}</span>`:`<span>${short(sh.s)}–${short(sh.e)}</span>`;
-   txt+=`<span>${Math.round(h*10)/10}h</span>`;
+   txt+=`<span>${Math.round(h*10)/10}h</span>`+(daily?`<span>${gs}공수</span>`:'');
   }
   const mm=memos[k];
   if(mm){if(mm.t)txt+=`<span class="mt">${esc(mm.t)}</span>`;if(mm.x){xs+=mm.x;txt+=`<span class="mx">+${man(mm.x)}</span>`}
@@ -352,7 +354,7 @@ function calc(){
  if(ninc&&big&&nightPay+overPay){owed=nightPay+overPay;nb=base/(H+(nightPay+overPay)/W);const sc=nb/W;juhyu*=sc;nightPay=0;overPay=0}
  const month=base+juhyu+nightPay+overPay;
  $('month').textContent=won(month);
- $('sum').textContent=cnt?`${cnt}일 · 총 ${hrs(H)} 근무`:'달력에서 일한 날을 눌러 주세요';
+ $('sum').textContent=cnt?`${cnt}일 · 총 ${hrs(H)} 근무${daily?` · ${Math.round(G*100)/100}공수`:''}`:'달력에서 일한 날을 눌러 주세요';
  $('payhint').textContent=nb?`시급 ${won(W)} 안에 야간·연장 가산 약 ${won(owed*nb/W)}이 들어 있다고 보고 계산해요. 가산을 빼면 기본 시급은 약 ${won(nb)}이에요.`:daily?(cnt?(inc?`일급 안에 주휴수당 약 ${won(inJu)}이 들어 있다고 보고 계산해요. 주휴수당을 빼면 시간당 약 ${won((base-inJu)/H)}이에요.`:`일급을 그날 일한 시간으로 나누면 시간당 약 ${won(base/H)}이에요. 주휴·야간·연장수당은 이 금액을 기준으로 계산해요.`):'일급은 그날 일한 시간 전체에 대한 돈으로 보고 계산해요.'):'';
  const parts=[[inc?'일급 합계 (주휴 포함)':nb?'시급 합계 (가산 포함)':'기본급',base],['주휴수당',juhyu],['야간 가산',nightPay],['연장 가산',overPay]].filter((x,i)=>!i||x[1]);
  $('parts').innerHTML=parts.map(([t,v])=>`<div><dt>${t}</dt><dd>${won(v)}</dd></div>`).join('');
