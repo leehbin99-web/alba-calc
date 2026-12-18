@@ -1,0 +1,16 @@
+{
+  "name": "알바생 권리 지킴이",
+  "short_name": "알바 지킴이",
+  "description": "주휴·야간·연장수당을 더한 알바 월급 계산기와 근로계약서 안내",
+  "lang": "ko",
+  "start_url": "./#calc",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e3120b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
