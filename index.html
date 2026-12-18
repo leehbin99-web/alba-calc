@@ -173,7 +173,7 @@ footer p{max-width:75ch;margin:0 0 8px}
     <input type="time" id="cs" aria-label="시작 시간" value="18:00"> ~ <input type="time" id="ce" aria-label="끝 시간" value="00:00">
     <span>쉬는 시간</span><select id="cb" aria-label="쉬는 시간(분)"><option value="0" selected>0</option><option value="30">30</option><option value="60">60</option><option value="90">90</option><option value="120">120</option></select><span>분</span><span id="gbox" hidden><span>공수</span> <input type="number" id="cg" aria-label="공수" value="1" min="0" step="0.5" inputmode="decimal"></span></div>
   <p class="hint">날짜를 누르면 위 근무 시간이 들어가고, 다시 누르면 빠져요. 요일 이름을 누르면 그 요일 전체가 한 번에 바뀌어요. 자정은 "오전 12:00"으로 넣으면 돼요.</p>
-  <p class="hint" id="ghint" hidden>공수는 하루 기본 근무를 1로 보고 직접 적어요. 반나절이면 0.5, 잔업까지 했으면 1.5처럼요. 그날 받는 돈은 단가 × 공수로 계산해요. 야간·잔업도 현장에서 공수로 쳐 주니까, 일급에서는 야간·연장 가산을 따로 계산하지 않고 적은 공수대로만 계산해요.</p>
+  <p class="hint" id="ghint" hidden>공수는 하루 기본 근무를 1로 보고 직접 적어요. 반나절이면 0.5, 잔업까지 했으면 1.5처럼요. 그날 받는 돈은 단가 × 공수로 계산해요. 야간·잔업도 현장에서 공수로 쳐 주니까, 일급에서는 주휴·야간·연장수당을 따로 더하지 않고 적은 공수대로만 계산해요.</p>
   <p class="note">근무 시간을 바꾸면 <b>새로 누르는 날부터</b> 적용돼요. 이미 칠한 날을 바꾸려면 한 번 눌러 지운 다음 다시 눌러 주세요.</p>
   <div class="grid7" id="dow"></div>
   <div class="grid7" id="cal"></div>
@@ -243,7 +243,7 @@ footer p{max-width:75ch;margin:0 0 8px}
 </div></section>
 
 <footer class="band"><div class="wrap">
-  <p>이 앱은 이해를 돕기 위한 참고용이며 법률 자문이 아니에요. 쉬는 시간은 야간이 아닌 시간에 쉰 것으로 계산해요. 일급은 야간·연장 가산을 공수에 포함된 것으로 보고 단가 × 공수로만 계산해요. 일급에 주휴수당을 포함하는 경우 말고는, 휴일근로, 수습기간 감액, 포괄임금 계약 같은 경우는 반영하지 않았어요.</p>
+  <p>이 앱은 이해를 돕기 위한 참고용이며 법률 자문이 아니에요. 쉬는 시간은 야간이 아닌 시간에 쉰 것으로 계산해요. 일급은 주휴·야간·연장수당을 공수에 포함된 것으로 보고 단가 × 공수로만 계산해요. 그 밖에 휴일근로, 수습기간 감액, 포괄임금 계약 같은 경우는 반영하지 않았어요.</p>
   <p>임금을 덜 받은 것 같다면 고용노동부 고객상담센터(국번 없이 1350)에 무료로 상담할 수 있어요.</p>
 </div></footer>
 
@@ -314,7 +314,7 @@ $('dow').innerHTML=DAYS.map((d,i)=>`<button type="button" data-w="${i}" aria-lab
 function calc(){
  save();
  const daily=$('pt-d').checked,W=+$('wage').value||0,D=+$('daily').value||0;
- $('box-h').hidden=daily;$('box-d').hidden=!daily;$('inclbox').hidden=!daily;$('gbox').hidden=!daily;$('ghint').hidden=!daily;$('nincbox').hidden=daily;const ninc=!daily&&$('ninc').checked;const inc=daily&&$('jinc').checked;
+ $('box-h').hidden=daily;$('box-d').hidden=!daily;$('inclbox').hidden=true;$('gbox').hidden=!daily;$('ghint').hidden=!daily;$('nincbox').hidden=daily;const ninc=!daily&&$('ninc').checked;const inc=false;
  const unk=$('sizeu').checked,big=!$('size4').checked,min=minFor(view.y),n=days(),off=wd(1);
  $('ym').textContent=`${view.y}년 ${view.m+1}월`;
  $('mlabel').textContent=`${view.m+1}월 예상 월급 (세전)`;
@@ -348,14 +348,14 @@ function calc(){
   if(big&&!daily){nightPay+=w.nr*f*.5;overPay+=w.or*f*.5+wo*avg*.5}
   over+=wo;maxOver=Math.max(maxOver,wo);
   if(r<15)shortW++;
-  if(inc){inJu+=jh*avg;if(w.H&&avg<min)lowInc++}else{juhyu+=jh*avg;low+=w.low}});
+  if(inc){inJu+=jh*avg;if(w.H&&avg<min)lowInc++}else{if(!daily)juhyu+=jh*avg;low+=w.low}});
  // 시급에 야간·연장 가산이 포함됐다면, 가산을 뺀 기본 시급을 거꾸로 구함
  let nb=0,owed=0;
  if(ninc&&big&&nightPay+overPay){owed=nightPay+overPay;nb=base/(H+(nightPay+overPay)/W);const sc=nb/W;juhyu*=sc;nightPay=0;overPay=0}
  const month=base+juhyu+nightPay+overPay;
  $('month').textContent=won(month);
  $('sum').textContent=cnt?`${cnt}일 · 총 ${hrs(H)} 근무${daily?` · ${Math.round(G*100)/100}공수`:''}`:'달력에서 일한 날을 눌러 주세요';
- $('payhint').textContent=nb?`시급 ${won(W)} 안에 야간·연장 가산 약 ${won(owed*nb/W)}이 들어 있다고 보고 계산해요. 가산을 빼면 기본 시급은 약 ${won(nb)}이에요.`:daily?(cnt?(inc?`일급 안에 주휴수당 약 ${won(inJu)}이 들어 있다고 보고 계산해요. 주휴수당을 빼면 시간당 약 ${won((base-inJu)/H)}이에요.`:`일급을 그날 일한 시간으로 나누면 시간당 약 ${won(base/H)}이에요. 주휴수당은 이 금액을 기준으로 계산해요. 야간·연장은 공수에 들어 있다고 보고 따로 더하지 않아요.`):'일급은 그날 일한 시간 전체에 대한 돈으로 보고 계산해요.'):'';
+ $('payhint').textContent=nb?`시급 ${won(W)} 안에 야간·연장 가산 약 ${won(owed*nb/W)}이 들어 있다고 보고 계산해요. 가산을 빼면 기본 시급은 약 ${won(nb)}이에요.`:daily?(cnt?(inc?`일급 안에 주휴수당 약 ${won(inJu)}이 들어 있다고 보고 계산해요. 주휴수당을 빼면 시간당 약 ${won((base-inJu)/H)}이에요.`:`일급을 그날 일한 시간으로 나누면 시간당 약 ${won(base/H)}이에요. 주휴·야간·연장수당은 공수에 들어 있다고 보고 따로 더하지 않아요.`):'일급은 그날 일한 시간 전체에 대한 돈으로 보고 계산해요.'):'';
  const parts=[[inc?'일급 합계 (주휴 포함)':nb?'시급 합계 (가산 포함)':'기본급',base],['주휴수당',juhyu],['야간 가산',nightPay],['연장 가산',overPay]].filter((x,i)=>!i||x[1]);
  $('parts').innerHTML=parts.map(([t,v])=>`<div><dt>${t}</dt><dd>${won(v)}</dd></div>`).join('');
  const alerts=[],EX=daily?'연장':'야간·연장';
@@ -367,7 +367,7 @@ function calc(){
  if(inc&&inJu)alerts.push(['','일급에 주휴수당이 포함된 것으로 계산했어요',`포함이 인정되려면 근로계약서에 "일급에 주휴수당 포함"처럼 분명히 적혀 있어야 해요. 말로만 들었거나 계약서가 없다면 주휴수당 약 ${won(inJu)}을 따로 받을 수 있는지 고용노동부(1350)에 물어보세요.`]);
  if(xs&&nightPay+overPay)alerts.push(xs>=nightPay+overPay-1000?['',`메모에 적은 따로 받은 돈 ${won(xs)}이 ${EX} 가산 ${won(nightPay+overPay)} 이상이에요`,'현장에서 웃돈으로 받았어도 가산수당만큼 받았다면 괜찮아요']:['bad',`${EX} 가산은 ${won(nightPay+overPay)}인데 메모에 적은 따로 받은 돈은 ${won(xs)}이에요`,`약 ${won(nightPay+overPay-xs)} 덜 받았을 수 있어요. 웃돈은 가산수당(시급의 50%) 이상이어야 해요`]);
  if(big&&maxOver>12)alerts.push(['bad','주 52시간을 넘은 주가 있어요','제53조']);
- if(cnt&&shortW)alerts.push(['',`주 15시간 미만인 주(${shortW}주)는 주휴수당이 없어요`,'제18조 제3항 · 달이 바뀌는 주는 이번 달 날짜만으로 계산해요']);
+ if(!daily&&cnt&&shortW)alerts.push(['',`주 15시간 미만인 주(${shortW}주)는 주휴수당이 없어요`,'제18조 제3항 · 달이 바뀌는 주는 이번 달 날짜만으로 계산해요']);
  if(!daily&&!big&&(night||over))alerts.push(['',`5인 미만이라 ${EX} 가산수당 의무가 없어요`,'제11조']);
  if(unk&&(nightPay||overPay))alerts.push(['bad',`사업장 규모에 따라 ${won(nightPay+overPay)} 차이가 나요`,`위 금액은 5인 이상 기준이에요. 5인 미만이면 ${EX} 가산이 빠져서 약 ${won(month-nightPay-overPay)}이에요. 사장님이나 함께 일하는 사람에게 인원을 물어보세요.`]);
  $('alerts').innerHTML=alerts.map(([c,t,s])=>`<li class="${c}">${t}<small>${s}</small></li>`).join('');
