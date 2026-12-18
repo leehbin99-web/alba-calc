@@ -94,6 +94,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--slate);margin:0}
 .cmpbox{margin-top:16px;border-top:1px solid var(--line)}
 .cmpbox summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .verdict{font-weight:700;margin:10px 0 0}
+.cmpline{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.cmpbox label{display:block;margin-top:10px}.cmpbox label small{color:var(--mute);font-weight:400}
+.incl{display:flex;gap:8px;align-items:center;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer;min-height:44px}
+.incl[hidden]{display:none}
+.incl input{width:20px;height:20px;accent-color:var(--slate);flex:none}.incl small{color:var(--mute)}
 .verdict.bad{color:var(--red)}.verdict.good{color:var(--slate)}
 .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin:8px 0 40px}
 .why div{background:var(--pale);padding:18px 20px;border-top:6px solid var(--slate)}
@@ -147,6 +152,7 @@ footer p{max-width:75ch;margin:0 0 8px}
       <label><input type="radio" name="size" id="sizeu"> 모름</label></div></div>
   </div>
   <p class="hint">사업장 규모는 사장님을 빼고, 알바생까지 포함해 그 가게에서 일하는 사람 수(한 달 평균)예요. 5인 미만이면 야간·연장 가산수당 의무가 없어요.</p>
+  <label class="incl" id="inclbox" hidden><input type="checkbox" id="jinc"> 일급에 주휴수당이 포함돼 있다고 들었어요 <small>(공수·일당제에서 흔해요)</small></label>
   <p class="hint" id="payhint"></p>
 
   <div class="calhead"><button type="button" id="prev" aria-label="이전 달">‹</button><h2 id="ym"></h2><button type="button" id="next" aria-label="다음 달">›</button></div>
@@ -179,6 +185,8 @@ footer p{max-width:75ch;margin:0 0 8px}
     <details class="cmpbox"><summary>받은 월급과 비교하기</summary>
       <label for="paid" id="paidlbl">세금 떼기 전 금액 (원)</label>
       <input id="paid" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 1500000">
+      <label for="extra">현장에서 따로 받은 돈 (원) <small>야간·연장 때 받은 웃돈, 현금 등</small></label>
+      <input id="extra" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 30000">
       <div id="cmp" hidden></div></details>
   </section>
 </main></div>
@@ -214,7 +222,7 @@ footer p{max-width:75ch;margin:0 0 8px}
 </div></section>
 
 <footer class="band"><div class="wrap">
-  <p>이 앱은 이해를 돕기 위한 참고용이며 법률 자문이 아니에요. 쉬는 시간은 야간이 아닌 시간에 쉰 것으로 계산해요. 휴일근로, 수습기간 감액, 포괄임금 계약 같은 경우는 반영하지 않았어요.</p>
+  <p>이 앱은 이해를 돕기 위한 참고용이며 법률 자문이 아니에요. 쉬는 시간은 야간이 아닌 시간에 쉰 것으로 계산해요. 일급에 주휴수당을 포함하는 경우 말고는, 휴일근로, 수습기간 감액, 포괄임금 계약 같은 경우는 반영하지 않았어요.</p>
   <p>임금을 덜 받은 것 같다면 고용노동부 고객상담센터(국번 없이 1350)에 무료로 상담할 수 있어요.</p>
 </div></footer>
 
@@ -266,10 +274,10 @@ $('wage').value=inp.wage||minFor(view.y);
 $('daily').value=inp.daily||minFor(view.y)*8;
 $(inp.pt==='d'?'pt-d':'pt-h').checked=true;
 $({'4':'size4',u:'sizeu'}[inp.size]||'size5').checked=true;
-$('paid').value=inp.paid||'';
+$('paid').value=inp.paid||'';$('extra').value=inp.extra||'';$('jinc').checked=!!inp.jinc;
 $('ded-'+(inp.ded||(inp.tax?'33':'0'))).checked=true;
 const ded=()=>$('ded-4').checked?'4':$('ded-33').checked?'33':'0';
-const save=()=>{try{localStorage.setItem('alba-cal',JSON.stringify(shifts));localStorage.setItem('alba-input',JSON.stringify({wage:$('wage').value,daily:$('daily').value,pt:$('pt-d').checked?'d':'h',size:$('size4').checked?'4':$('sizeu').checked?'u':'5',paid:$('paid').value,ded:ded()}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('alba-cal',JSON.stringify(shifts));localStorage.setItem('alba-input',JSON.stringify({wage:$('wage').value,daily:$('daily').value,pt:$('pt-d').checked?'d':'h',size:$('size4').checked?'4':$('sizeu').checked?'u':'5',paid:$('paid').value,extra:$('extra').value,jinc:$('jinc').checked,ded:ded()}))}catch(e){}};
 const cur=()=>({s:$('cs').value||'18:00',e:$('ce').value||'00:00',b:+$('cb').value});
 const days=()=>new Date(view.y,view.m+1,0).getDate();
 const wd=d=>(new Date(view.y,view.m,d).getDay()+6)%7;
@@ -280,7 +288,7 @@ $('dow').innerHTML=DAYS.map((d,i)=>`<button type="button" data-w="${i}" aria-lab
 function calc(){
  save();
  const daily=$('pt-d').checked,W=+$('wage').value||0,D=+$('daily').value||0;
- $('box-h').hidden=daily;$('box-d').hidden=!daily;
+ $('box-h').hidden=daily;$('box-d').hidden=!daily;$('inclbox').hidden=!daily;const inc=daily&&$('jinc').checked;
  const unk=$('sizeu').checked,big=!$('size4').checked,min=minFor(view.y),n=days(),off=wd(1);
  $('ym').textContent=`${view.y}년 ${view.m+1}월`;
  $('mlabel').textContent=`${view.m+1}월 예상 월급 (세전)`;
@@ -291,31 +299,37 @@ function calc(){
   if(sh){
    let s=toMin(sh.s),e=toMin(sh.e);const next=e<=s&&e>0;if(e<=s)e+=1440;
    const dur=Math.max(0,e-s-(sh.b||0)),h=dur/60,nt=Math.min(ov(s,e,0,360)+ov(s,e,1320,1800)+ov(s,e,2760,2880),dur)/60;
-   const r=daily?(h?D/h:0):W,wk=Math.floor((d-1+off)/7),w=weeks[wk]||(weeks[wk]={reg:0,H:0,pay:0});
+   const r=daily?(h?D/h:0):W,wk=Math.floor((d-1+off)/7),w=weeks[wk]||(weeks[wk]={reg:0,H:0,pay:0,nr:0,or:0,low:0});
    const o=Math.max(0,h-8);
    H+=h;cnt++;night+=nt;over+=o;base+=daily?D:h*W;
-   if(big){nightPay+=nt*r*.5;overPay+=o*r*.5}
+   w.nr+=nt*r;w.or+=o*r;
    w.reg+=Math.min(h,8);w.H+=h;w.pay+=daily?D:h*W;
-   if(r&&r<min)low++;
+   if(r&&r<min)w.low++;
    txt=next?`<span>${short(sh.s)}–</span><span>익일 ${short(sh.e)}</span>`:`<span>${short(sh.s)}–${short(sh.e)}</span>`;
    txt+=`<span>${Math.round(h*10)/10}h</span>`;
   }
   cells+=`<button type="button" class="d${sh?' on':''}${k===tk?' today':''}" data-d="${d}" aria-pressed="${!!sh}" aria-label="${view.m+1}월 ${d}일">${'<b>'+d+'</b>'+txt}</button>`;
  }
  $('cal').innerHTML=cells;
- let juhyu=0,maxOver=0,shortW=0;
- Object.values(weeks).forEach(w=>{const avg=w.H?w.pay/w.H:0,wo=Math.max(0,w.reg-40),r=Math.min(w.reg,40);
-  over+=wo;maxOver=Math.max(maxOver,wo);if(big)overPay+=wo*avg*.5;
-  if(r>=15)juhyu+=r/40*8*avg;else shortW++});
+ let juhyu=0,maxOver=0,shortW=0,inJu=0,lowInc=0;
+ Object.values(weeks).forEach(w=>{const wo=Math.max(0,w.reg-40),r=Math.min(w.reg,40),jh=r>=15?r/40*8:0;
+  // 일급에 주휴가 포함됐다면, 주휴 시간까지 나눈 금액이 실제 시간당 임금
+  const f=inc&&jh?w.H/(w.H+jh):1,avg=w.H?w.pay/w.H*f:0;
+  if(big){nightPay+=w.nr*f*.5;overPay+=w.or*f*.5+wo*avg*.5}
+  over+=wo;maxOver=Math.max(maxOver,wo);
+  if(r<15)shortW++;
+  if(inc){inJu+=jh*avg;if(w.H&&avg<min)lowInc++}else{juhyu+=jh*avg;low+=w.low}});
  const month=base+juhyu+nightPay+overPay;
  $('month').textContent=won(month);
  $('sum').textContent=cnt?`${cnt}일 · 총 ${hrs(H)} 근무`:'달력에서 일한 날을 눌러 주세요';
- $('payhint').textContent=daily?(cnt?`일급을 그날 일한 시간으로 나누면 시간당 약 ${won(base/H)}이에요. 주휴·야간·연장수당은 이 금액을 기준으로 계산해요.`:'일급은 그날 일한 시간 전체에 대한 돈으로 보고 계산해요.'):'';
- const parts=[['기본급',base],['주휴수당',juhyu],['야간 가산',nightPay],['연장 가산',overPay]].filter((x,i)=>!i||x[1]);
+ $('payhint').textContent=daily?(cnt?(inc?`일급 안에 주휴수당 약 ${won(inJu)}이 들어 있다고 보고 계산해요. 주휴수당을 빼면 시간당 약 ${won((base-inJu)/H)}이에요.`:`일급을 그날 일한 시간으로 나누면 시간당 약 ${won(base/H)}이에요. 주휴·야간·연장수당은 이 금액을 기준으로 계산해요.`):'일급은 그날 일한 시간 전체에 대한 돈으로 보고 계산해요.'):'';
+ const parts=[[inc?'일급 합계 (주휴 포함)':'기본급',base],['주휴수당',juhyu],['야간 가산',nightPay],['연장 가산',overPay]].filter((x,i)=>!i||x[1]);
  $('parts').innerHTML=parts.map(([t,v])=>`<div><dt>${t}</dt><dd>${won(v)}</dd></div>`).join('');
  const alerts=[];
  if(!daily&&W&&W<min)alerts.push(['bad',`시급이 ${view.y}년 최저임금(${won(min)})보다 낮아요`,'최저임금법 제6조']);
  if(daily&&low)alerts.push(['bad',`${low}일은 일급을 시간으로 나누면 최저임금(${won(min)})보다 낮아요`,'최저임금법 제6조']);
+ if(inc&&lowInc)alerts.push(['bad',`주휴수당을 빼고 나누면 최저임금(${won(min)})보다 낮은 주가 ${lowInc}주 있어요`,'주휴수당을 일급에 넣으려면, 넣고도 최저임금 이상이어야 해요 · 최저임금법 제6조']);
+ if(inc&&inJu)alerts.push(['','일급에 주휴수당이 포함된 것으로 계산했어요',`포함이 인정되려면 근로계약서에 "일급에 주휴수당 포함"처럼 분명히 적혀 있어야 해요. 말로만 들었거나 계약서가 없다면 주휴수당 약 ${won(inJu)}을 따로 받을 수 있는지 고용노동부(1350)에 물어보세요.`]);
  if(big&&maxOver>12)alerts.push(['bad','주 52시간을 넘은 주가 있어요','제53조']);
  if(cnt&&shortW)alerts.push(['',`주 15시간 미만인 주(${shortW}주)는 주휴수당이 없어요`,'제18조 제3항 · 달이 바뀌는 주는 이번 달 날짜만으로 계산해요']);
  if(!big&&(night||over))alerts.push(['','5인 미만이라 야간·연장 가산수당 의무가 없어요','제11조']);
@@ -333,8 +347,11 @@ function calc(){
  $('taxhint').textContent=hint;
  $('net').textContent=won(net);
  $('paidlbl').textContent=tax?'통장에 들어온 금액 (원)':'세금 떼기 전 금액 (원)';
- const p=+$('paid').value,cmp=$('cmp');cmp.hidden=!p;
- if(p){const diff=p-(tax?net:month);cmp.innerHTML=`<p class="verdict ${diff<-1000?'bad':'good'}">${diff<-1000?`예상보다 약 ${won(-diff)} 적게 받았을 수 있어요`:diff>1000?`예상보다 ${won(diff)} 더 받았어요`:'예상 금액과 거의 같아요'}</p>`}
+ const p=+$('paid').value,x=+$('extra').value,cmp=$('cmp'),add=nightPay+overPay;cmp.hidden=!p&&!x;let ch='';
+ if(x&&add)ch+=x>=add-1000?`<p class="verdict good">따로 받은 ${won(x)}이 야간·연장 가산 ${won(add)} 이상이에요</p><p class="cmpline">현장에서 웃돈으로 받았어도 가산수당만큼 받았다면 괜찮아요.</p>`:`<p class="verdict bad">야간·연장 가산은 ${won(add)}인데 따로 받은 돈은 ${won(x)}이에요</p><p class="cmpline">약 ${won(add-x)} 덜 받았을 수 있어요. 웃돈은 가산수당(시급의 50%) 이상이어야 해요.</p>`;
+ else if(x)ch+=`<p class="cmpline">이번 달 근무에는 야간·연장 가산이 없어요. 따로 받은 돈은 월급 비교에 더해서 봐요.</p>`;
+ if(p){const diff=p+x-(tax?net:month);ch+=`<p class="verdict ${diff<-1000?'bad':'good'}">${diff<-1000?`예상보다 약 ${won(-diff)} 적게 받았을 수 있어요`:diff>1000?`예상보다 ${won(diff)} 더 받았어요`:'예상 금액과 거의 같아요'}</p>`+(x?`<p class="cmpline">${tax?'통장':'월급'} ${won(p)} + 따로 받은 돈 ${won(x)}으로 비교했어요.</p>`:'')}
+ cmp.innerHTML=ch;
 }
 $('cal').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const k=key(view.y,view.m,+b.dataset.d);
  if(shifts[k])delete shifts[k];else shifts[k]=cur();$('samp').hidden=true;calc()});
@@ -343,8 +360,8 @@ $('dow').addEventListener('click',e=>{const b=e.target.closest('button[data-w]')
  const all=ks.every(k=>shifts[k]);ks.forEach(k=>{if(all)delete shifts[k];else shifts[k]=cur()});$('samp').hidden=true;calc()});
 $('prev').addEventListener('click',()=>{view.m--;if(view.m<0){view.m=11;view.y--}calc()});
 $('next').addEventListener('click',()=>{view.m++;if(view.m>11){view.m=0;view.y++}calc()});
-['wage','daily','paid'].forEach(i=>$(i).addEventListener('input',calc));
-['size4','size5','sizeu','pt-h','pt-d','ded-0','ded-33','ded-4'].forEach(i=>$(i).addEventListener('change',calc));
+['wage','daily','paid','extra'].forEach(i=>$(i).addEventListener('input',calc));
+['jinc','size4','size5','sizeu','pt-h','pt-d','ded-0','ded-33','ded-4'].forEach(i=>$(i).addEventListener('change',calc));
 $('reset').addEventListener('click',()=>{fill();$('samp').hidden=false;calc()});
 $('clear').addEventListener('click',()=>{for(let d=1;d<=days();d++)delete shifts[key(view.y,view.m,d)];calc()});
 calc();
