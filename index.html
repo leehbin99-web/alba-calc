@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알바생 권리 지킴이</title>
+<meta name="claude:search" content="시급이나 일급과 일한 날을 월별 달력에 표시하면 주휴수당, 야간수당, 연장수당을 더한 이번 달 예상 월급을 계산해 주는 웹앱입니다. 3.3%나 4대보험을 떼고 실제로 받는 금액도 보여주고, 최저임금 미달이나 주 52시간 초과 같은 문제를 알려줍니다. 두 번째 탭은 근로계약서를 왜 써야 하는지와 꼭 들어가야 할 핵심 항목을 설명합니다. 쓰인 법 조항을 하나씩 확인하는 목록도 있습니다. 주휴수당 계산기, 알바 월급 계산기와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8eef1);--mute:light-dark(#5a6268,#9fb0b9);
+--red:light-dark(#e3120b,#ff5a4e);--slate:light-dark(#2e6f8e,#7fb6d0);--pale:light-dark(#e3ecf0,#18262e);
+--line:light-dark(#d5dde1,#2a3a43);--field:light-dark(#ffffff,#0c1418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.one{max-width:820px}
+h1,h2{font-family:"Noto Serif KR",Georgia,serif;font-weight:700;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,5vw,48px)}
+h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px}
+.lead{color:var(--mute);margin:12px 0 0;max-width:60ch}
+.intro{padding-bottom:0}
+header{border-bottom:3px solid var(--ink);padding-block:16px 0}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;margin-bottom:12px}
+nav{display:flex;gap:4px}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;padding:10px 14px;min-height:44px;border-bottom:4px solid transparent}
+nav a[aria-current=page]{border-color:var(--red)}
+nav a:hover{background:var(--pale)}
+label,.lbl{font-size:15px}
+.lbl{display:block}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=number],input[type=time]{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+input[type=radio]{width:20px;height:20px;accent-color:var(--slate);margin:0}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+@media(max-width:560px){.row2{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:0 14px;min-height:44px;cursor:pointer}
+.seg label:has(input:checked){border-color:var(--slate);background:var(--pale);font-weight:600}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.paytype{margin-bottom:12px}
+button{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:0 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--slate)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0 10px}
+.calhead h2{margin:0}
+.calhead button{font-size:24px;width:44px;padding:0}
+.shift{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--pale);padding:10px 12px}
+.shift input{width:auto}
+.shift select{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px}
+.note{font-size:14px;border-left:4px solid var(--red);padding:4px 0 4px 10px;margin:10px 0 0}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#dow{margin-top:14px}
+#dow button{min-height:36px;font-size:14px;font-weight:600;border:0;padding:0;background:transparent;color:var(--mute)}
+#dow button:nth-child(6){color:var(--slate)}#dow button:nth-child(7){color:var(--red)}
+#cal{margin-top:4px}
+.d{min-height:80px;padding:4px 5px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;overflow:hidden}
+.d b{font-weight:600;font-size:14px}
+.d span{font-size:13px;line-height:1.25;color:var(--mute);white-space:nowrap}
+.d.on{background:var(--slate);border-color:var(--slate);color:var(--bg)}
+.d.on span{color:var(--bg)}
+.d.today b{text-decoration:underline 2px}
+.sample{font-size:13px;color:var(--mute)}
+.res{margin-top:28px;background:var(--pale);padding:clamp(18px,3vw,28px);border-top:6px solid var(--red)}
+.cap{font-size:14px;color:var(--mute);margin:0}
+.big{font-family:"Noto Serif KR",Georgia,serif;font-size:clamp(36px,6vw,52px);line-height:1.05;margin:4px 0 2px}
+.wk{font-size:17px;margin:10px 0 0}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 18px}
+.parts div{background:var(--bg);padding:10px 12px}
+.parts dt{font-size:13px;color:var(--mute)}.parts dd{margin:0;font-weight:700}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--slate);margin:0}
+.taxbox{background:var(--bg);padding:12px 14px;margin-top:10px}
+.tl{margin:0;font-size:15px}.tl div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid var(--line)}
+.tl dt{color:var(--mute)}.tl dd{margin:0}.tl div:last-child{font-weight:700;border:0}
+.net{font-size:18px;margin:4px 0 0}.net b{font-family:"Noto Serif KR",Georgia,serif;font-size:26px;color:var(--red)}
+.alerts{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.alerts li{border-left:4px solid var(--slate);padding:6px 0 6px 12px}
+.alerts li.bad{border-color:var(--red)}
+.alerts small{display:block;color:var(--mute);font-size:13px}
+.cmpbox{margin-top:16px;border-top:1px solid var(--line)}
+.cmpbox summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.verdict{font-weight:700;margin:10px 0 0}
+.verdict.bad{color:var(--red)}.verdict.good{color:var(--slate)}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin:8px 0 40px}
+.why div{background:var(--pale);padding:18px 20px;border-top:6px solid var(--slate)}
+.why div:nth-child(2){border-color:var(--red)}
+.why b{display:block;font-size:18px;margin-bottom:6px}
+.why p{margin:0;font-size:15px}
+.must{list-style:none;padding:0;margin:0;counter-reset:m}
+.must li{counter-increment:m;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+.must li::before{content:counter(m);font-family:"Noto Serif KR",Georgia,serif;font-size:30px;line-height:1;color:var(--red)}
+.must b{display:block;font-size:17px}
+.must span{color:var(--mute);font-size:15px}
+.laws{background:var(--pale)}
+.lawlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 40px}
+.law{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.law input{width:20px;height:20px;accent-color:var(--slate);margin:2px 0 0}
+.law b{display:block}
+.law .lp{display:block;margin:2px 0 4px;font-size:15px}
+.law a{color:var(--slate);font-size:14px}
+.law .ex{display:block;margin:6px 0 8px;padding:10px 12px;background:var(--pale);border-left:3px solid var(--slate);font-size:14px;line-height:1.6}
+.law .ex b{display:inline}
+.law .exh{display:block;font-weight:700;color:var(--slate);margin-bottom:2px}
+.law .exl{display:block}
+.prog{font-weight:700;color:var(--red)}
+footer{font-size:14px;color:var(--mute)}
+footer p{max-width:75ch;margin:0 0 8px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <span class="tab">알바생 권리 지킴이</span>
+  <nav><a href="#calc" id="t-calc">수당 계산기</a><a href="#contract" id="t-contract">근로계약서</a></nav>
+</div></header>
+
+<div id="v-calc">
+<div class="band intro"><div class="wrap one">
+  <h1>내 알바비, 제대로 받고 있을까?</h1>
+  <p class="lead">시급이나 일급을 넣고 일한 날을 달력에 표시하면, 주휴수당·야간수당·연장수당까지 더한 이번 달 예상 월급을 알려줘요.</p>
+</div></div>
+
+<div class="band"><main class="wrap one">
+  <div class="seg paytype">
+    <label><input type="radio" name="pt" id="pt-h" checked> 시급으로 받아요</label>
+    <label><input type="radio" name="pt" id="pt-d"> 일급으로 받아요</label>
+  </div>
+  <div class="row2">
+    <div id="box-h"><label for="wage">시급 (원)</label><input id="wage" type="number" inputmode="numeric" min="0" step="10"></div>
+    <div id="box-d" hidden><label for="daily">일급 (원, 하루에 받는 돈)</label><input id="daily" type="number" inputmode="numeric" min="0" step="1000"></div>
+    <div><span class="lbl">사업장 규모</span><div class="seg">
+      <label><input type="radio" name="size" id="size5" checked> 5인 이상</label>
+      <label><input type="radio" name="size" id="size4"> 5인 미만</label>
+      <label><input type="radio" name="size" id="sizeu"> 모름</label></div></div>
+  </div>
+  <p class="hint">사업장 규모는 사장님을 빼고, 알바생까지 포함해 그 가게에서 일하는 사람 수(한 달 평균)예요. 5인 미만이면 야간·연장 가산수당 의무가 없어요.</p>
+  <p class="hint" id="payhint"></p>
+
+  <div class="calhead"><button type="button" id="prev" aria-label="이전 달">‹</button><h2 id="ym"></h2><button type="button" id="next" aria-label="다음 달">›</button></div>
+  <div class="shift"><b>근무 시간</b>
+    <input type="time" id="cs" aria-label="시작 시간" value="18:00"> ~ <input type="time" id="ce" aria-label="끝 시간" value="00:00">
+    <span>쉬는 시간</span><select id="cb" aria-label="쉬는 시간(분)"><option value="0" selected>0</option><option value="30">30</option><option value="60">60</option><option value="90">90</option><option value="120">120</option></select><span>분</span></div>
+  <p class="hint">날짜를 누르면 위 근무 시간이 들어가고, 다시 누르면 빠져요. 요일 이름을 누르면 그 요일 전체가 한 번에 바뀌어요. 자정은 "오전 12:00"으로 넣으면 돼요.</p>
+  <p class="note">근무 시간을 바꾸면 <b>새로 누르는 날부터</b> 적용돼요. 이미 칠한 날을 바꾸려면 한 번 눌러 지운 다음 다시 눌러 주세요.</p>
+  <div class="grid7" id="dow"></div>
+  <div class="grid7" id="cal"></div>
+  <div class="btns"><button type="button" id="reset">예시로 채우기</button><button type="button" id="clear">이번 달 비우기</button></div>
+  <p class="sample" id="samp">처음 채워진 달력은 예시예요: 월·수·금 저녁 6시~자정, 토요일 오후 2시~밤 10시.</p>
+
+  <section class="res" aria-live="polite">
+    <p class="cap" id="mlabel">이번 달 예상 월급 (세전)</p>
+    <p class="big" id="month">0원</p>
+    <p class="wk" id="sum"></p>
+    <dl class="parts" id="parts"></dl>
+    <span class="lbl">월급에서 떼는 것</span>
+    <div class="seg">
+      <label><input type="radio" name="ded" id="ded-0" checked> 안 떼요</label>
+      <label><input type="radio" name="ded" id="ded-33"> 3.3%</label>
+      <label><input type="radio" name="ded" id="ded-4"> 4대보험</label></div>
+    <div class="taxbox" id="taxbox" hidden>
+      <dl class="tl" id="taxline"></dl>
+      <p class="net">실제로 받는 돈 <b id="net"></b></p>
+      <p class="hint" id="taxhint"></p>
+    </div>
+    <ul class="alerts" id="alerts"></ul>
+    <details class="cmpbox"><summary>받은 월급과 비교하기</summary>
+      <label for="paid" id="paidlbl">세금 떼기 전 금액 (원)</label>
+      <input id="paid" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 1500000">
+      <div id="cmp" hidden></div></details>
+  </section>
+</main></div>
+</div>
+
+<div id="v-contract" hidden>
+<div class="band intro"><div class="wrap one">
+  <h1>근로계약서, 왜 꼭 써야 할까?</h1>
+  <p class="lead">짧게 일하는 알바도 근로계약서는 꼭 써야 해요. 이유는 세 가지예요.</p>
+</div></div>
+<div class="band"><main class="wrap one">
+  <div class="why">
+    <div><b>약속의 증거</b><p>시급, 근무 시간, 월급날을 나중에 다르게 말해도 계약서가 있으면 증명할 수 있어요.</p></div>
+    <div><b>사장님의 의무</b><p>계약서를 써서 한 부를 주는 건 법으로 정해진 의무예요. 안 주면 500만원 이하 벌금이에요.</p></div>
+    <div><b>나를 지키는 자료</b><p>월급을 못 받아 신고하거나 상담할 때 가장 먼저 필요한 게 계약서예요.</p></div>
+  </div>
+  <h2>이것만은 꼭 확인하세요</h2>
+  <ol class="must">
+    <li><div><b>시급(또는 일급)과 월급날</b><span>얼마를, 언제, 어떻게 주는지 적혀 있어야 해요.</span></div></li>
+    <li><div><b>일하는 요일과 시간</b><span>예: 월·수·금 18:00~24:00처럼 요일별로 적혀 있어야 해요.</span></div></li>
+    <li><div><b>쉬는 날</b><span>주휴일이 무슨 요일인지 적혀 있어야 해요.</span></div></li>
+    <li><div><b>일하는 곳과 하는 일</b><span>어느 매장에서 무슨 일을 하는지 적혀 있어야 해요.</span></div></li>
+    <li><div><b>계약서 한 부 받기</b><span>서명만 하고 끝나면 안 돼요. 내 몫을 꼭 받아 두세요.</span></div></li>
+  </ol>
+  <p class="hint">근거: 근로기준법 제17조, 기간제 및 단시간근로자 보호 등에 관한 법률 제17조. 계약서를 안 써 준다면 고용노동부(국번 없이 1350)에 상담할 수 있어요.</p>
+</main></div>
+</div>
+
+<section class="band laws"><div class="wrap">
+  <h2>이 앱에 쓴 법 조항, 직접 확인하기</h2>
+  <p class="lead" style="margin-bottom:16px">AI가 정리한 내용이라 틀릴 수 있어요. 조문을 직접 열어서 맞는지 확인하고 체크해 주세요. <span class="prog" id="prog"></span></p>
+  <div class="lawlist" id="laws"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p>이 앱은 이해를 돕기 위한 참고용이며 법률 자문이 아니에요. 쉬는 시간은 야간이 아닌 시간에 쉰 것으로 계산해요. 휴일근로, 수습기간 감액, 포괄임금 계약 같은 경우는 반영하지 않았어요.</p>
+  <p>임금을 덜 받은 것 같다면 고용노동부 고객상담센터(국번 없이 1350)에 무료로 상담할 수 있어요.</p>
+</div></footer>
+
+<script>
+{
+const DAYS=['월','화','수','목','금','토','일'];
+const MIN={2025:10030,2026:10320,2027:10700};
+const minFor=y=>MIN[y]||(y>2027?MIN[2027]:MIN[2025]);
+const RATES={2026:{np:.0475,hi:.03595,lt:.1314,ei:.009},2027:{np:.05,hi:.03595,lt:.139,ei:.009}};
+const rateFor=y=>RATES[y]||(y>2027?RATES[2027]:RATES[2026]);
+const pct=x=>(Math.round(x*100000)/1000)+'%';
+const PATTERN={0:['18:00','00:00'],2:['18:00','00:00'],4:['18:00','00:00'],5:['14:00','22:00']};
+const L='https://www.law.go.kr/법령/근로기준법';
+const LAWS=[
+ ['minw','최저임금','2026년 시급 10,320원, 2027년 시급 10,700원. 사업장 규모와 상관없이 모두 적용돼요.','최저임금법 제6조','https://www.law.go.kr/법령/최저임금법'],
+ ['hours','법정 근로시간','하루 8시간, 일주일 40시간이 기준이에요. 넘으면 연장근로예요.','근로기준법 제50조',L],
+ ['juhyu','주휴수당','일주일 정해진 날을 다 나오면 유급휴일 하루를 줘야 해요. 계산: (주 근로시간 ÷ 40) × 8 × 시급, 최대 8시간분.','근로기준법 제55조, 시행령 제30조',L,['시급 10,320원, 월·화·목·금 하루 5시간씩 주 20시간 일하면','20 ÷ 40 × 8시간 × 10,320원 = 한 주 <b>41,280원</b>이 주휴수당이에요.','같은 조건에 주 14시간만 일하면 0원, 주 50시간을 일해도 8시간분인 82,560원까지만이에요.']],
+ ['short','주 15시간 미만','4주 평균 일주일에 15시간 미만이면 주휴수당 규정이 적용되지 않아요.','근로기준법 제18조 제3항',L],
+ ['extra','연장·야간 가산','연장근로와 밤 10시~아침 6시 야간근로는 통상임금의 50%를 더 줘야 해요. 둘이 겹치면 둘 다 더해요.','근로기준법 제56조',L,['<b>야간</b>: 18시~24시 근무면 22시~24시 2시간이 야간이에요. 2시간 × 5,160원(시급의 50%) = <b>10,320원</b>을 더 받아요.','<b>연장</b>: 쉬는 시간 빼고 하루 10시간 일하면 8시간을 넘긴 2시간이 연장이에요. 2시간 × 5,160원 = <b>10,320원</b>을 더 받아요.','<b>겹칠 때</b>: 밤 11시에 9시간째 일하는 1시간은 10,320원 + 야간 5,160원 + 연장 5,160원 = <b>20,640원</b>, 시급의 두 배예요.','5인 미만 사업장이면 위 가산은 없어요.']],
+ ['small','5인 미만 사업장','가산수당(제56조)과 주 52시간 한도는 적용되지 않지만, 주휴수당은 적용돼요. 인원은 사업주를 빼고 단시간 근로자를 포함한 한 달 평균으로 세요.','근로기준법 제11조, 시행령 제7조 [별표 1], 제7조의2','https://www.law.go.kr/법령/근로기준법시행령'],
+ ['max52','주 52시간','연장근로는 일주일에 12시간까지만 할 수 있어요.','근로기준법 제53조',L],
+ ['contract','근로계약서 작성·교부','임금(구성·계산·지급 방법), 근로시간, 휴일, 연차휴가는 서면으로 적어 한 부를 줘야 해요. 어기면 500만원 이하 벌금이에요.','근로기준법 제17조, 제114조',L],
+ ['parttime','알바 계약서 추가 항목','단시간 근로자는 근로일과 요일별 근로시간, 일하는 곳과 업무까지 서면으로 적어야 해요. 어기면 500만원 이하 과태료예요.','기간제법 제17조, 제24조','https://www.law.go.kr/법령/기간제및단시간근로자보호등에관한법률']];
+
+const $=id=>document.getElementById(id);
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const hrs=n=>(Math.round(n*100)/100).toLocaleString('ko-KR')+'시간';
+const toMin=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
+const ov=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
+const pad=n=>String(n).padStart(2,'0');
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const short=t=>{const [h,m]=t.split(':');const H=+h===0?24:+h;return m==='00'?String(H):`${H}:${m}`};
+
+let checks={};
+try{checks=JSON.parse(localStorage.getItem('alba-verify')||'{}')||{}}catch(e){}
+$('laws').innerHTML=LAWS.map(([id,t,p,ref,url,ex])=>`<div class="law"><input type="checkbox" id="law-${id}" aria-label="${t} 확인함">
+ <label for="law-${id}"><b>${t}</b><span class="lp">${p}</span>${ex?`<span class="ex"><span class="exh">예시 (시급 10,320원)</span>${ex.map(x=>`<span class="exl">${x}</span>`).join('')}</span>`:''}<a href="${url}" target="_blank" rel="noopener">${ref} 열기</a></label></div>`).join('');
+LAWS.forEach(([id])=>{$('law-'+id).checked=!!checks[id]});
+const prog=()=>{const n=LAWS.filter(([id])=>checks[id]).length;$('prog').textContent=n===LAWS.length?'모두 확인했어요!':`${n} / ${LAWS.length} 확인함`};
+$('laws').addEventListener('change',e=>{checks[e.target.id.slice(4)]=e.target.checked;try{localStorage.setItem('alba-verify',JSON.stringify(checks))}catch(x){}prog()});
+prog();
+
+const now=new Date();
+let view={y:now.getFullYear(),m:now.getMonth()},shifts=null,inp={};
+try{shifts=JSON.parse(localStorage.getItem('alba-cal')||'null')}catch(e){}
+try{inp=JSON.parse(localStorage.getItem('alba-input')||'{}')||{}}catch(e){}
+const firstRun=!shifts;if(!shifts)shifts={};
+$('wage').value=inp.wage||minFor(view.y);
+$('daily').value=inp.daily||minFor(view.y)*8;
+$(inp.pt==='d'?'pt-d':'pt-h').checked=true;
+$({'4':'size4',u:'sizeu'}[inp.size]||'size5').checked=true;
+$('paid').value=inp.paid||'';
+$('ded-'+(inp.ded||(inp.tax?'33':'0'))).checked=true;
+const ded=()=>$('ded-4').checked?'4':$('ded-33').checked?'33':'0';
+const save=()=>{try{localStorage.setItem('alba-cal',JSON.stringify(shifts));localStorage.setItem('alba-input',JSON.stringify({wage:$('wage').value,daily:$('daily').value,pt:$('pt-d').checked?'d':'h',size:$('size4').checked?'4':$('sizeu').checked?'u':'5',paid:$('paid').value,ded:ded()}))}catch(e){}};
+const cur=()=>({s:$('cs').value||'18:00',e:$('ce').value||'00:00',b:+$('cb').value});
+const days=()=>new Date(view.y,view.m+1,0).getDate();
+const wd=d=>(new Date(view.y,view.m,d).getDay()+6)%7;
+function fill(){for(let d=1;d<=days();d++){const k=key(view.y,view.m,d),p=PATTERN[wd(d)];delete shifts[k];if(p)shifts[k]={s:p[0],e:p[1],b:0}}}
+if(firstRun)fill();else $('samp').hidden=true;
+$('dow').innerHTML=DAYS.map((d,i)=>`<button type="button" data-w="${i}" aria-label="${d}요일 전체 바꾸기">${d}</button>`).join('');
+
+function calc(){
+ save();
+ const daily=$('pt-d').checked,W=+$('wage').value||0,D=+$('daily').value||0;
+ $('box-h').hidden=daily;$('box-d').hidden=!daily;
+ const unk=$('sizeu').checked,big=!$('size4').checked,min=minFor(view.y),n=days(),off=wd(1);
+ $('ym').textContent=`${view.y}년 ${view.m+1}월`;
+ $('mlabel').textContent=`${view.m+1}월 예상 월급 (세전)`;
+ const tk=key(now.getFullYear(),now.getMonth(),now.getDate());
+ let cells='<span></span>'.repeat(off),H=0,base=0,nightPay=0,overPay=0,cnt=0,low=0,night=0,over=0;const weeks={};
+ for(let d=1;d<=n;d++){
+  const k=key(view.y,view.m,d),sh=shifts[k];let txt='';
+  if(sh){
+   let s=toMin(sh.s),e=toMin(sh.e);const next=e<=s&&e>0;if(e<=s)e+=1440;
+   const dur=Math.max(0,e-s-(sh.b||0)),h=dur/60,nt=Math.min(ov(s,e,0,360)+ov(s,e,1320,1800)+ov(s,e,2760,2880),dur)/60;
+   const r=daily?(h?D/h:0):W,wk=Math.floor((d-1+off)/7),w=weeks[wk]||(weeks[wk]={reg:0,H:0,pay:0});
+   const o=Math.max(0,h-8);
+   H+=h;cnt++;night+=nt;over+=o;base+=daily?D:h*W;
+   if(big){nightPay+=nt*r*.5;overPay+=o*r*.5}
+   w.reg+=Math.min(h,8);w.H+=h;w.pay+=daily?D:h*W;
+   if(r&&r<min)low++;
+   txt=next?`<span>${short(sh.s)}–</span><span>익일 ${short(sh.e)}</span>`:`<span>${short(sh.s)}–${short(sh.e)}</span>`;
+   txt+=`<span>${Math.round(h*10)/10}h</span>`;
+  }
+  cells+=`<button type="button" class="d${sh?' on':''}${k===tk?' today':''}" data-d="${d}" aria-pressed="${!!sh}" aria-label="${view.m+1}월 ${d}일">${'<b>'+d+'</b>'+txt}</button>`;
+ }
+ $('cal').innerHTML=cells;
+ let juhyu=0,maxOver=0,shortW=0;
+ Object.values(weeks).forEach(w=>{const avg=w.H?w.pay/w.H:0,wo=Math.max(0,w.reg-40),r=Math.min(w.reg,40);
+  over+=wo;maxOver=Math.max(maxOver,wo);if(big)overPay+=wo*avg*.5;
+  if(r>=15)juhyu+=r/40*8*avg;else shortW++});
+ const month=base+juhyu+nightPay+overPay;
+ $('month').textContent=won(month);
+ $('sum').textContent=cnt?`${cnt}일 · 총 ${hrs(H)} 근무`:'달력에서 일한 날을 눌러 주세요';
+ $('payhint').textContent=daily?(cnt?`일급을 그날 일한 시간으로 나누면 시간당 약 ${won(base/H)}이에요. 주휴·야간·연장수당은 이 금액을 기준으로 계산해요.`:'일급은 그날 일한 시간 전체에 대한 돈으로 보고 계산해요.'):'';
+ const parts=[['기본급',base],['주휴수당',juhyu],['야간 가산',nightPay],['연장 가산',overPay]].filter((x,i)=>!i||x[1]);
+ $('parts').innerHTML=parts.map(([t,v])=>`<div><dt>${t}</dt><dd>${won(v)}</dd></div>`).join('');
+ const alerts=[];
+ if(!daily&&W&&W<min)alerts.push(['bad',`시급이 ${view.y}년 최저임금(${won(min)})보다 낮아요`,'최저임금법 제6조']);
+ if(daily&&low)alerts.push(['bad',`${low}일은 일급을 시간으로 나누면 최저임금(${won(min)})보다 낮아요`,'최저임금법 제6조']);
+ if(big&&maxOver>12)alerts.push(['bad','주 52시간을 넘은 주가 있어요','제53조']);
+ if(cnt&&shortW)alerts.push(['',`주 15시간 미만인 주(${shortW}주)는 주휴수당이 없어요`,'제18조 제3항 · 달이 바뀌는 주는 이번 달 날짜만으로 계산해요']);
+ if(!big&&(night||over))alerts.push(['','5인 미만이라 야간·연장 가산수당 의무가 없어요','제11조']);
+ if(unk&&(nightPay||overPay))alerts.push(['bad',`사업장 규모에 따라 ${won(nightPay+overPay)} 차이가 나요`,`위 금액은 5인 이상 기준이에요. 5인 미만이면 야간·연장 가산이 빠져서 약 ${won(month-nightPay-overPay)}이에요. 사장님이나 함께 일하는 사람에게 인원을 물어보세요.`]);
+ $('alerts').innerHTML=alerts.map(([c,t,s])=>`<li class="${c}">${t}<small>${s}</small></li>`).join('');
+ const dm=ded(),tax=dm!=='0',f10=x=>Math.floor(x/10)*10;let rows=[],hint='';
+ if(dm==='33'){const it=f10(month*.03),lt=f10(it*.1);rows=[['소득세 3%',it],['지방소득세 0.3%',lt]];
+  hint='알바는 대부분 근로자라서, 원래는 3.3%가 아니라 4대보험과 근로소득세를 떼는 경우가 많아요.'}
+ if(dm==='4'){const R=rateFor(view.y),hi=f10(month*R.hi);
+  rows=[[`국민연금 ${pct(R.np)}`,f10(month*R.np)],[`건강보험 ${pct(R.hi)}`,hi],[`장기요양 (건강보험료의 ${pct(R.lt)})`,f10(hi*R.lt)],[`고용보험 ${pct(R.ei)}`,f10(month*R.ei)]];
+  hint=`${view.y}년 근로자 부담 요율이에요. 근로소득세는 부양가족 수에 따라 달라서 넣지 않았어요.`+(cnt&&H<60?' 한 달에 60시간 미만으로 일하면 대부분 4대보험 가입 대상이 아니에요.':'')}
+ const cut=rows.reduce((a,r)=>a+r[1],0),net=month-cut;
+ $('taxbox').hidden=!tax;
+ $('taxline').innerHTML=[...rows,['합계',cut]].map(([t,v])=>`<div><dt>${t}</dt><dd>${won(v)}</dd></div>`).join('');
+ $('taxhint').textContent=hint;
+ $('net').textContent=won(net);
+ $('paidlbl').textContent=tax?'통장에 들어온 금액 (원)':'세금 떼기 전 금액 (원)';
+ const p=+$('paid').value,cmp=$('cmp');cmp.hidden=!p;
+ if(p){const diff=p-(tax?net:month);cmp.innerHTML=`<p class="verdict ${diff<-1000?'bad':'good'}">${diff<-1000?`예상보다 약 ${won(-diff)} 적게 받았을 수 있어요`:diff>1000?`예상보다 ${won(diff)} 더 받았어요`:'예상 금액과 거의 같아요'}</p>`}
+}
+$('cal').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const k=key(view.y,view.m,+b.dataset.d);
+ if(shifts[k])delete shifts[k];else shifts[k]=cur();$('samp').hidden=true;calc()});
+$('dow').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;const i=+b.dataset.w,ks=[];
+ for(let d=1;d<=days();d++)if(wd(d)===i)ks.push(key(view.y,view.m,d));
+ const all=ks.every(k=>shifts[k]);ks.forEach(k=>{if(all)delete shifts[k];else shifts[k]=cur()});$('samp').hidden=true;calc()});
+$('prev').addEventListener('click',()=>{view.m--;if(view.m<0){view.m=11;view.y--}calc()});
+$('next').addEventListener('click',()=>{view.m++;if(view.m>11){view.m=0;view.y++}calc()});
+['wage','daily','paid'].forEach(i=>$(i).addEventListener('input',calc));
+['size4','size5','sizeu','pt-h','pt-d','ded-0','ded-33','ded-4'].forEach(i=>$(i).addEventListener('change',calc));
+$('reset').addEventListener('click',()=>{fill();$('samp').hidden=false;calc()});
+$('clear').addEventListener('click',()=>{for(let d=1;d<=days();d++)delete shifts[key(view.y,view.m,d)];calc()});
+calc();
+
+function route(){
+ const v=location.hash==='#contract'?'contract':'calc';
+ ['calc','contract'].forEach(k=>{$('v-'+k).hidden=k!==v;
+  if(k===v)$('t-'+k).setAttribute('aria-current','page');else $('t-'+k).removeAttribute('aria-current')});
+}
+addEventListener('hashchange',route);
+route();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
