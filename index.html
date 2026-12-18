@@ -59,6 +59,11 @@ button:hover{border-color:var(--slate)}
 .btns button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .memo{margin-top:10px;padding:12px;border:2px solid var(--red);border-radius:6px}
 .memo[hidden]{display:none}.memot{margin:0 0 8px;font-weight:700}
+.memo label{display:block;margin-top:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{min-height:36px;padding:4px 12px;border-radius:18px;font-size:14px}
+.mlist{list-style:none;padding:0;margin:12px 0 0;font-size:14px}.mlist[hidden]{display:none}
+.mlist li{padding:6px 0;border-top:1px solid var(--line)}.mlist b{display:inline-block;min-width:44px}
+.d span.mt{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 #mdone{margin-top:10px}
 .calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0 10px}
 .calhead h2{margin:0}
@@ -169,14 +174,16 @@ footer p{max-width:75ch;margin:0 0 8px}
   <p class="note">근무 시간을 바꾸면 <b>새로 누르는 날부터</b> 적용돼요. 이미 칠한 날을 바꾸려면 한 번 눌러 지운 다음 다시 눌러 주세요.</p>
   <div class="grid7" id="dow"></div>
   <div class="grid7" id="cal"></div>
-  <div class="btns"><button type="button" id="reset">예시로 채우기</button><button type="button" id="clear">이번 달 비우기</button><button type="button" id="memomode" aria-pressed="false">웃돈 메모하기</button></div>
-  <p class="note" id="memohint" hidden>현장에서 웃돈(현금 등)을 받은 날을 눌러 금액을 적어 주세요. 다 적었으면 <b>완료</b>를 눌러요.</p>
+  <div class="btns"><button type="button" id="reset">예시로 채우기</button><button type="button" id="clear">이번 달 비우기</button><button type="button" id="memomode" aria-pressed="false">메모하기</button></div>
+  <p class="note" id="memohint" hidden>메모할 날을 눌러 주세요. 대타, 웃돈, 조퇴처럼 기억해 둘 일을 적어 두면 좋아요. 다 적었으면 <b>완료</b>를 눌러요.</p>
   <div class="memo" id="memo" hidden>
     <p class="memot" id="memotitle"></p>
-    <div class="row2"><div><label for="mx">받은 웃돈 (원)</label><input id="mx" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 30000"></div>
-    <div><label for="mt">메모</label><input id="mt" type="text" maxlength="40" placeholder="예: 연장 2시간, 현금"></div></div>
-    <button type="button" id="mdone">완료</button>
+    <div class="chips" id="chips"><button type="button">대타</button><button type="button">웃돈 받음</button><button type="button">조퇴</button><button type="button">지각</button></div>
+    <label for="mt">메모</label><input id="mt" type="text" maxlength="40" placeholder="예: 민수 대타, 1시간 연장">
+    <label for="mx">따로 받은 돈 (원, 있을 때만)</label><input id="mx" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 웃돈 30000">
+    <div class="btns"><button type="button" id="mdone">완료</button><button type="button" id="mdel">이 날 메모 지우기</button></div>
   </div>
+  <ul class="mlist" id="mlist" hidden></ul>
   <p class="sample" id="samp">처음 채워진 달력은 예시예요: 월·수·금 저녁 6시~자정, 토요일 오후 2시~밤 10시.</p>
 
   <section class="res" aria-live="polite">
@@ -281,6 +288,9 @@ prog();
 const now=new Date();
 let view={y:now.getFullYear(),m:now.getMonth()},shifts=null,inp={};
 try{shifts=JSON.parse(localStorage.getItem('alba-cal')||'null')}catch(e){}
+let memos={};try{memos=JSON.parse(localStorage.getItem('alba-memo')||'{}')||{}}catch(e){}
+// 예전 버전에서 근무 칸에 저장한 웃돈 메모를 메모장으로 옮김
+if(shifts)for(const k in shifts){const sh=shifts[k];if(sh&&(sh.x||sh.t)){memos[k]={...(memos[k]||{}),...(sh.x?{x:sh.x}:{}),...(sh.t?{t:sh.t}:{})};delete sh.x;delete sh.t}}
 try{inp=JSON.parse(localStorage.getItem('alba-input')||'{}')||{}}catch(e){}
 const firstRun=!shifts;if(!shifts)shifts={};
 $('wage').value=inp.wage||minFor(view.y);
@@ -290,7 +300,7 @@ $({'4':'size4',u:'sizeu'}[inp.size]||'size5').checked=true;
 $('paid').value=inp.paid||'';$('jinc').checked=!!inp.jinc;
 $('ded-'+(inp.ded||(inp.tax?'33':'0'))).checked=true;
 const ded=()=>$('ded-4').checked?'4':$('ded-33').checked?'33':'0';
-const save=()=>{try{localStorage.setItem('alba-cal',JSON.stringify(shifts));localStorage.setItem('alba-input',JSON.stringify({wage:$('wage').value,daily:$('daily').value,pt:$('pt-d').checked?'d':'h',size:$('size4').checked?'4':$('sizeu').checked?'u':'5',paid:$('paid').value,jinc:$('jinc').checked,ded:ded()}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('alba-cal',JSON.stringify(shifts));localStorage.setItem('alba-memo',JSON.stringify(memos));localStorage.setItem('alba-input',JSON.stringify({wage:$('wage').value,daily:$('daily').value,pt:$('pt-d').checked?'d':'h',size:$('size4').checked?'4':$('sizeu').checked?'u':'5',paid:$('paid').value,jinc:$('jinc').checked,ded:ded()}))}catch(e){}};
 const cur=()=>({s:$('cs').value||'18:00',e:$('ce').value||'00:00',b:+$('cb').value});
 const days=()=>new Date(view.y,view.m+1,0).getDate();
 const wd=d=>(new Date(view.y,view.m,d).getDay()+6)%7;
@@ -320,11 +330,14 @@ function calc(){
    if(r&&r<min)w.low++;
    txt=next?`<span>${short(sh.s)}–</span><span>익일 ${short(sh.e)}</span>`:`<span>${short(sh.s)}–${short(sh.e)}</span>`;
    txt+=`<span>${Math.round(h*10)/10}h</span>`;
-   if(sh.x){xs+=sh.x;mlist.push(`${view.m+1}/${d} ${won(sh.x)}${sh.t?` (${esc(sh.t)})`:''}`);txt+=`<span class="mx">+${man(sh.x)}</span>`}
   }
-  cells+=`<button type="button" class="d${sh?' on':''}${k===tk?' today':''}${k===sel?' sel':''}" data-d="${d}" aria-pressed="${!!sh}" aria-label="${view.m+1}월 ${d}일">${'<b>'+d+'</b>'+txt}</button>`;
+  const mm=memos[k];
+  if(mm){if(mm.t)txt+=`<span class="mt">${esc(mm.t)}</span>`;if(mm.x){xs+=mm.x;txt+=`<span class="mx">+${man(mm.x)}</span>`}
+   mlist.push(`<li><b>${view.m+1}/${d}</b> ${mm.t?esc(mm.t):''}${mm.x?`${mm.t?' · ':''}따로 받은 돈 ${won(mm.x)}`:''}</li>`)}
+  cells+=`<button type="button" class="d${sh?' on':''}${k===tk?' today':''}${k===sel?' sel':''}" data-d="${d}" aria-pressed="${!!sh}" aria-label="${view.m+1}월 ${d}일${mm?' 메모 있음':''}">${'<b>'+d+'</b>'+txt}</button>`;
  }
  $('cal').innerHTML=cells;
+ $('mlist').hidden=!mlist.length;$('mlist').innerHTML=mlist.length?`<li><b>이번 달 메모</b></li>`+mlist.join(''):'';
  let juhyu=0,maxOver=0,shortW=0,inJu=0,lowInc=0;
  Object.values(weeks).forEach(w=>{const wo=Math.max(0,w.reg-40),r=Math.min(w.reg,40),jh=r>=15?r/40*8:0;
   // 일급에 주휴가 포함됐다면, 주휴 시간까지 나눈 금액이 실제 시간당 임금
@@ -344,8 +357,7 @@ function calc(){
  if(daily&&low)alerts.push(['bad',`${low}일은 일급을 시간으로 나누면 최저임금(${won(min)})보다 낮아요`,'최저임금법 제6조']);
  if(inc&&lowInc)alerts.push(['bad',`주휴수당을 빼고 나누면 최저임금(${won(min)})보다 낮은 주가 ${lowInc}주 있어요`,'주휴수당을 일급에 넣으려면, 넣고도 최저임금 이상이어야 해요 · 최저임금법 제6조']);
  if(inc&&inJu)alerts.push(['','일급에 주휴수당이 포함된 것으로 계산했어요',`포함이 인정되려면 근로계약서에 "일급에 주휴수당 포함"처럼 분명히 적혀 있어야 해요. 말로만 들었거나 계약서가 없다면 주휴수당 약 ${won(inJu)}을 따로 받을 수 있는지 고용노동부(1350)에 물어보세요.`]);
- if(xs&&nightPay+overPay)alerts.push(xs>=nightPay+overPay-1000?['',`메모한 웃돈 ${won(xs)}이 야간·연장 가산 ${won(nightPay+overPay)} 이상이에요`,'현장에서 웃돈으로 받았어도 가산수당만큼 받았다면 괜찮아요 · '+mlist.join(', ')]:['bad',`야간·연장 가산은 ${won(nightPay+overPay)}인데 메모한 웃돈은 ${won(xs)}이에요`,`약 ${won(nightPay+overPay-xs)} 덜 받았을 수 있어요. 웃돈은 가산수당(시급의 50%) 이상이어야 해요 · `+mlist.join(', ')]);
- else if(xs)alerts.push(['',`메모한 웃돈 ${won(xs)}`,'이번 달은 야간·연장 가산이 없어요 · '+mlist.join(', ')]);
+ if(xs&&nightPay+overPay)alerts.push(xs>=nightPay+overPay-1000?['',`메모에 적은 따로 받은 돈 ${won(xs)}이 야간·연장 가산 ${won(nightPay+overPay)} 이상이에요`,'현장에서 웃돈으로 받았어도 가산수당만큼 받았다면 괜찮아요']:['bad',`야간·연장 가산은 ${won(nightPay+overPay)}인데 메모에 적은 따로 받은 돈은 ${won(xs)}이에요`,`약 ${won(nightPay+overPay-xs)} 덜 받았을 수 있어요. 웃돈은 가산수당(시급의 50%) 이상이어야 해요`]);
  if(big&&maxOver>12)alerts.push(['bad','주 52시간을 넘은 주가 있어요','제53조']);
  if(cnt&&shortW)alerts.push(['',`주 15시간 미만인 주(${shortW}주)는 주휴수당이 없어요`,'제18조 제3항 · 달이 바뀌는 주는 이번 달 날짜만으로 계산해요']);
  if(!big&&(night||over))alerts.push(['','5인 미만이라 야간·연장 가산수당 의무가 없어요','제11조']);
@@ -364,19 +376,22 @@ function calc(){
  $('net').textContent=won(net);
  $('paidlbl').textContent=tax?'통장에 들어온 금액 (원)':'세금 떼기 전 금액 (원)';
  const p=+$('paid').value,x=xs,cmp=$('cmp');cmp.hidden=!p;let ch='';
- if(p){const diff=p+x-(tax?net:month);ch+=`<p class="verdict ${diff<-1000?'bad':'good'}">${diff<-1000?`예상보다 약 ${won(-diff)} 적게 받았을 수 있어요`:diff>1000?`예상보다 ${won(diff)} 더 받았어요`:'예상 금액과 거의 같아요'}</p>`+(x?`<p class="cmpline">${tax?'통장':'월급'} ${won(p)} + 달력에 메모한 웃돈 ${won(x)}으로 비교했어요.</p>`:'')}
+ if(p){const diff=p+x-(tax?net:month);ch+=`<p class="verdict ${diff<-1000?'bad':'good'}">${diff<-1000?`예상보다 약 ${won(-diff)} 적게 받았을 수 있어요`:diff>1000?`예상보다 ${won(diff)} 더 받았어요`:'예상 금액과 거의 같아요'}</p>`+(x?`<p class="cmpline">${tax?'통장':'월급'} ${won(p)} + 메모에 적은 따로 받은 돈 ${won(x)}으로 비교했어요.</p>`:'')}
  cmp.innerHTML=ch;
 }
 let memoOn=false,sel=null;
-function memoUI(){$('memomode').setAttribute('aria-pressed',memoOn);$('memohint').hidden=!memoOn||!!sel;const sh=sel&&shifts[sel];$('memo').hidden=!sh;
- if(sh){const [,m,d]=sel.split('-');$('memotitle').textContent=`${+m}월 ${+d}일 웃돈 메모`;$('mx').value=sh.x||'';$('mt').value=sh.t||''}}
+function memoUI(){$('memomode').setAttribute('aria-pressed',memoOn);$('memohint').hidden=!memoOn||!!sel;$('memo').hidden=!sel;
+ if(sel){const [,m,d]=sel.split('-'),mm=memos[sel]||{};$('memotitle').textContent=`${+m}월 ${+d}일 메모`;$('mx').value=mm.x||'';$('mt').value=mm.t||''}}
+const setMemo=(f,v)=>{if(!sel)return;const mm=memos[sel]||(memos[sel]={});if(v)mm[f]=v;else delete mm[f];if(!mm.t&&!mm.x)delete memos[sel];calc()};
 $('cal').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const k=key(view.y,view.m,+b.dataset.d);
- if(memoOn){if(!shifts[k]){$('memohint').hidden=false;$('memohint').innerHTML='웃돈은 <b>일한 날</b>에만 메모할 수 있어요. 파랗게 칠한 날을 눌러 주세요.';return}sel=k;memoUI();calc();$('mx').focus();return}
+ if(memoOn){sel=k;memoUI();calc();$('mt').focus();return}
  if(shifts[k])delete shifts[k];else shifts[k]=cur();$('samp').hidden=true;calc()});
-$('memomode').addEventListener('click',()=>{memoOn=!memoOn;sel=null;$('memohint').innerHTML='현장에서 웃돈(현금 등)을 받은 날을 눌러 금액을 적어 주세요. 다 적었으면 <b>완료</b>를 눌러요.';memoUI();calc()});
+$('memomode').addEventListener('click',()=>{memoOn=!memoOn;sel=null;memoUI();calc()});
 $('mdone').addEventListener('click',()=>{memoOn=false;sel=null;memoUI();calc()});
-$('mx').addEventListener('input',()=>{const sh=sel&&shifts[sel];if(!sh)return;const v=+$('mx').value||0;if(v)sh.x=v;else delete sh.x;calc()});
-$('mt').addEventListener('input',()=>{const sh=sel&&shifts[sel];if(!sh)return;const v=$('mt').value.trim();if(v)sh.t=v;else delete sh.t;calc()});
+$('mx').addEventListener('input',()=>setMemo('x',+$('mx').value||0));
+$('mt').addEventListener('input',()=>setMemo('t',$('mt').value.trim()));
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=$('mt').value.trim();if(t.includes(b.textContent))return;$('mt').value=(t?t+', ':'')+b.textContent;setMemo('t',$('mt').value)});
+$('mdel').addEventListener('click',()=>{if(sel){delete memos[sel];memoUI();calc()}});
 $('dow').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;const i=+b.dataset.w,ks=[];
  for(let d=1;d<=days();d++)if(wd(d)===i)ks.push(key(view.y,view.m,d));
  const all=ks.every(k=>shifts[k]);ks.forEach(k=>{if(all)delete shifts[k];else shifts[k]=cur()});$('samp').hidden=true;calc()});
